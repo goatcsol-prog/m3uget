@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPTV Kayıt Sistemi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .users-list {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+        }
+        
+        .users-list h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .user-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-mac {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .user-url {
+            font-size: 14px;
+            color: #666;
+            word-break: break-all;
+        }
+        
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .delete-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>IPTV Kayıt Sistemi</h1>
+        
+        <form id="registrationForm">
+            <div class="form-group">
+                <label for="macAddress">MAC Adresi:</label>
+                <input 
+                    type="text" 
+                    id="macAddress" 
+                    name="macAddress" 
+                    placeholder="00:1A:2B:3C:4D:5E"
+                    pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$"
+                    required
+                >
+            </div>
+            
+            <div class="form-group">
+                <label for="m3uUrl">M3U URL:</label>
+                <input 
+                    type="url" 
+                    id="m3uUrl" 
+                    name="m3uUrl" 
+                    placeholder="http://example.com/playlist.m3u"
+                    required
+                >
+            </div>
+            
+            <button type="submit">Kaydet</button>
+        </form>
+        
+        <div id="messageArea"></div>
+        
+        <div class="users-list">
+            <h2>Kayıtlı Kullanıcılar</h2>
+            <div id="usersList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        
+        // Form gönderme
+        document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const macAddress = document.getElementById('macAddress').value;
+            const m3uUrl = document.getElementById('m3uUrl').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ macAddress, m3uUrl })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage('Kayıt başarıyla oluşturuldu!', 'success');
+                    document.getElementById('registrationForm').reset();
+                    loadUsers();
+                } else {
+                    showMessage(data.error || 'Kayıt sırasında bir hata oluştu!', 'error');
+                }
+            } catch (error) {
+                showMessage('Sunucu bağlantı hatası!', 'error');
+            }
+        });
+        
+        // Mesaj gösterme
+        function showMessage(message, type) {
+            const messageArea = document.getElementById('messageArea');
+            messageArea.innerHTML = `<div class="message ${type}">${message}</div>`;
+            setTimeout(() => {
+                messageArea.innerHTML = '';
+            }, 3000);
+        }
+        
+        // Kullanıcıları yükleme
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_URL}/users`);
+                const users = await response.json();
+                
+                const usersList = document.getElementById('usersList');
+                if (users.length === 0) {
+                    usersList.innerHTML = '<p style="text-align: center; color: #666;">Henüz kayıtlı kullanıcı yok.</p>';
+                } else {
+                    usersList.innerHTML = users.map(user => `
+                        <div class="user-item">
+                            <div class="user-info">
+                                <div class="user-mac">${user.macAddress}</div>
+                                <div class="user-url">${user.m3uUrl}</div>
+                            </div>
+                            <button class="delete-btn" onclick="deleteUser('${user.id}')">Sil</button>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Kullanıcılar yüklenirken hata:', error);
+            }
+        }
+        
+        // Kullanıcı silme
+        async function deleteUser(id) {
+            if (confirm('Bu kullanıcıyı silmek istediğinizden emin misiniz?')) {
+                try {
+                    const response = await fetch(`${API_URL}/users/${id}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (response.ok) {
+                        showMessage('Kullanıcı başarıyla silindi!', 'success');
+                        loadUsers();
+                    }
+                } catch (error) {
+                    showMessage('Silme işlemi başarısız!', 'error');
+                }
+            }
+        }
+        
+        // Sayfa yüklendiğinde kullanıcıları getir
+        loadUsers();
+    </script>
+</body>
+</html>
